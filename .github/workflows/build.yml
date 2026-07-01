@@ -27,31 +27,29 @@ jobs:
         echo "Downloading Infinity X GSI..."
         wget -q "https://github.com/Doze-off/manifest/releases/download/2025-08-01/Infinity-X-3.0_GSI_treble_arm64-ab_GAPPS-Official-20250801.img.xz" -O port.img.xz
 
-    - name: Extract Images
+    - name: Extract Images Safely
       run: |
         cd workspace
         echo "Extracting Stock Fastboot ROM..."
         tar -xvf stock.tgz
-        cd air_in_global_images_* || cd air_in_global_images_OS2.0.207.0.VGQINXM_*
-        mv images/boot.img ../
-        mv images/vbmeta.img ../
-        mv images/vendor.img ../
-        mv images/odm.img ../
-        cd ..
         
         echo "Extracting Infinity X GSI..."
         xz -d port.img.xz
-        mv port.img system.img
+        
+        echo "Organizing output files..."
+        mkdir -p output
+        
+        # Dynamic search taaki folder name se error na aaye
+        find . -name "boot.img" -exec mv {} output/ \;
+        find . -name "vbmeta.img" -exec mv {} output/ \;
+        find . -name "super.img" -exec mv {} output/ \;
+        
+        # Infinity X GSI ko system.img banakar output me daalna
+        mv port.img output/system.img
 
     - name: Create Flashable Output
       run: |
         cd workspace
-        mkdir output
-        mv boot.img output/
-        mv vbmeta.img output/
-        mv vendor.img output/
-        mv odm.img output/
-        mv system.img output/
         cd output && zip -r ../InfinityX-Redmi13C5G-Port.zip *
 
     - name: Upload Finished Project
