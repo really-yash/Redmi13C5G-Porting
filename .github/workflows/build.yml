@@ -1,0 +1,61 @@
+name: Infinity X Port for Redmi 13C 5G
+
+on:
+  workflow_dispatch:
+
+jobs:
+  port_rom:
+    runs-on: ubuntu-22.04
+    steps:
+    - name: Maximize Server Disk Space
+      run: |
+        sudo rm -rf /usr/share/dotnet /etc/mysql /etc/php /usr/local/lib/android
+        sudo apt-get clean
+        df -h
+
+    - name: Install Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses5-dev lib32readline-dev lib32z1-dev liblz4-tool libncurses5 libncurses5-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev p7zip-full wget xz-utils
+
+    - name: Download Stock and Port ROMs
+      run: |
+        mkdir workspace && cd workspace
+        echo "Downloading Redmi Stock Fastboot ROM..."
+        wget -q "https://bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com/OS2.0.207.0.VGQINXM/air_in_global_images_OS2.0.207.0.VGQINXM_20260526.0000.00_15.0_in_4484cebeb2.tgz" -O stock.tgz
+        
+        echo "Downloading Infinity X GSI..."
+        wget -q "https://github.com/Doze-off/manifest/releases/download/2025-08-01/Infinity-X-3.0_GSI_treble_arm64-ab_GAPPS-Official-20250801.img.xz" -O port.img.xz
+
+    - name: Extract Images
+      run: |
+        cd workspace
+        echo "Extracting Stock Fastboot ROM..."
+        tar -xvf stock.tgz
+        cd air_in_global_images_* || cd air_in_global_images_OS2.0.207.0.VGQINXM_*
+        mv images/boot.img ../
+        mv images/vbmeta.img ../
+        mv images/vendor.img ../
+        mv images/odm.img ../
+        cd ..
+        
+        echo "Extracting Infinity X GSI..."
+        xz -d port.img.xz
+        mv port.img system.img
+
+    - name: Create Flashable Output
+      run: |
+        cd workspace
+        mkdir output
+        mv boot.img output/
+        mv vbmeta.img output/
+        mv vendor.img output/
+        mv odm.img output/
+        mv system.img output/
+        cd output && zip -r ../InfinityX-Redmi13C5G-Port.zip *
+
+    - name: Upload Finished Project
+      uses: actions/upload-artifact@v4
+      with:
+        name: Ported-ROM-Files
+        path: workspace/InfinityX-Redmi13C5G-Port.zip
